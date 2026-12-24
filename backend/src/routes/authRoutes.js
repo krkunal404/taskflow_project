@@ -1,6 +1,13 @@
 import { Router } from 'express';
 import { body } from 'express-validator';
-import { getMe, login, register } from '../controllers/authController.js';
+import {
+  forgotPassword,
+  getMe,
+  googleAuth,
+  login,
+  register,
+  resetPassword,
+} from '../controllers/authController.js';
 import { protect } from '../middleware/auth.js';
 import validate from '../middleware/validate.js';
 
@@ -49,6 +56,41 @@ router.post(
   ],
   validate,
   login
+);
+
+router.post(
+  '/google',
+  [body('credential').notEmpty().withMessage('Google credential token is required')],
+  validate,
+  googleAuth
+);
+
+router.post(
+  '/forgot-password',
+  [
+    body('email')
+      .trim()
+      .notEmpty()
+      .withMessage('Email is required')
+      .isEmail()
+      .withMessage('Please provide a valid email'),
+  ],
+  validate,
+  forgotPassword
+);
+
+router.post(
+  '/reset-password',
+  [
+    body('token').trim().notEmpty().withMessage('Reset token is required'),
+    body('newPassword')
+      .notEmpty()
+      .withMessage('New password is required')
+      .isLength({ min: 6 })
+      .withMessage('New password must be at least 6 characters'),
+  ],
+  validate,
+  resetPassword
 );
 
 router.get('/me', protect, getMe);
