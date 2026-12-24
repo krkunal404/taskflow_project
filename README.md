@@ -12,11 +12,11 @@ Small teams and project contributors often struggle with scattered task lists, u
 
 ## Core Features
 
-- **Authentication & Security:** User registration, login, logout, bcrypt password hashing, JWT authentication, protected routes, and profile/password management.
-- **Dashboard:** Real-time project and task statistics, recent projects, task overview, and upcoming deadlines.
-- **Project Management:** Create, view, edit, and delete projects; manage project descriptions, owners, and team members; track project progress.
-- **Task Management & Kanban Board:** Create, edit, delete, and assign tasks with priorities (`Low`, `Medium`, `High`) and statuses (`To Do`, `In Progress`, `Done`) across a responsive Kanban board.
-- **Search, Filtering & Sorting:** Search tasks by title; filter by status, priority, and assignee; sort by creation date or due date.
+- **Authentication & Security:** Project Owner registration with company linkage, Email/Password & Google OAuth login, Forgot/Reset Password flow, bcrypt password hashing, HS256 JWT authentication, Helmet headers, and auth rate limiting.
+- **Role-Based Hierarchy & Governance:** Managers (`project.owner` / `role: 'manager'`) create projects, add company employees, and assign/edit tasks; Employees advance assigned tasks forward (`To Do` → `In Progress` → `Done`) with submission locking.
+- **Dashboard & Workload Analytics:** Real-time project and task statistics, upcoming deadlines, per-member stacked workload bar charts, bottleneck detection, and one-click helper reassignment.
+- **Project-Wise Audit Logs:** Tamper-proof task activity history (`Task Created`, `Task Updated`, `Status Updated`, `Task Submitted`) visible to Project Managers and Managers.
+- **Kanban Board & Filtering:** Drag-and-drop Kanban columns, forward-only status controls, search by title, filter by status/priority/assignee, sort by creation or due date, and Dark/Light mode toggle.
 
 ---
 
@@ -143,7 +143,12 @@ The Vite dev server proxies `/api` requests to `http://localhost:5000`.
 ### `User`
 - `name` (`String`, required, 2–50 chars, trimmed)
 - `email` (`String`, required, unique, lowercase, regex-validated, indexed)
-- `password` (`String`, required, min 6 chars, `select: false`, bcrypt-hashed via `pre('save')`)
+- `company` (`String`, trimmed, max 100 chars, indexed)
+- `role` (`'manager' | 'employee'`, default `'employee'`)
+- `authProvider` (`'local' | 'google'`, default `'local'`)
+- `googleId` (`String`, unique, sparse)
+- `password` (`String`, required for `'local'`, min 6 chars, `select: false`, bcrypt-hashed via `pre('save')`)
+- `resetPasswordToken`, `resetPasswordExpires` (`select: false`, SHA-256 hashed 15-minute reset token)
 - `createdAt`, `updatedAt` (`timestamps: true`)
 
 ### `Project`
@@ -162,6 +167,7 @@ The Vite dev server proxies `/api` requests to `http://localhost:5000`.
 - `project` (`ObjectId` ref `Project`, required)
 - `assignedTo` (`ObjectId | null` ref `User`, must belong to `project.members`)
 - `createdBy` (`ObjectId` ref `User`, required)
+- `activityLog` (`[{ action, details, performedBy (User ref), timestamp }]`, immutable server-appended audit trail)
 - Indexes: `{ project, status }`, `{ project, priority }`, `{ assignedTo, status }`, `{ dueDate }`, `{ createdAt: -1 }`
 - `createdAt`, `updatedAt` (`timestamps: true`)
 
@@ -172,8 +178,11 @@ The Vite dev server proxies `/api` requests to `http://localhost:5000`.
 All protected routes require `Authorization: Bearer <jwt_token>`.
 
 ### Authentication
-- `POST /api/auth/register` — Register a new user (`name`, `email`, `password`) → `201`
+- `POST /api/auth/register` — Register a new Project Owner (`name`, `email`, `password`, `company?`) → `201`
 - `POST /api/auth/login` — Login with `email` and `password` → `200`
+- `POST /api/auth/google` — Verify Google ID token and sign in / create Project Owner → `200`
+- `POST /api/auth/forgot-password` — Generate a 15-minute password reset token → `200`
+- `POST /api/auth/reset-password` — Reset password using token and `newPassword` → `200`
 - `GET /api/auth/me` — Get current authenticated user → `200`
 
 ### Projects
@@ -191,7 +200,9 @@ All protected routes require `Authorization: Bearer <jwt_token>`.
 - `PATCH /api/tasks/:id/status` — Update task status (`To Do`, `In Progress`, `Done`) → `200`
 - `DELETE /api/tasks/:id` — Delete task → `200`
 
-### Profile
+### Profile & Company Directory
+- `GET /api/users` — List/search employees in your company (excludes password hashes) → `200`
+- `POST /api/users` — Add a company employee or manager (Manager only) → `201`
 - `GET /api/users/profile` — Get current user profile → `200`
 - `PUT /api/users/profile` — Update `name` and/or `email` → `200`
 - `PUT /api/users/change-password` — Change password (`currentPassword`, `newPassword`) → `200`
@@ -226,11 +237,25 @@ npm --prefix frontend run build
 ---
 
 ## Screenshots
-*(Capture and attach screenshots of Dashboard, Projects, Kanban Board, and Profile pages after connecting your live MongoDB Atlas cluster.)*
+
+### Workspace Dashboard
+![TaskFlow Dashboard](docs/screenshots/dashboard.png)
+
+### Landing Page & Workspace Preview
+![TaskFlow Workspace Preview](frontend/src/assets/hero-workspace.jpg)
+
+### Project Task Audit Log (Manager Only)
+![Project Task Audit Log](docs/screenshots/audit-log.png)
+
+### Forward-Only Task Card
+![Task Card](docs/screenshots/task-card.png)
+
+### Team Collaboration
+![Team Collaboration](frontend/src/assets/team-collab.jpg)
 
 ## Known Limitations
-- Live MongoDB Atlas persistence tests in `backend/tests/database.test.js` and `backend/tests/api.test.js` are skipped automatically until `MONGO_URI` is configured in `backend/.env`.
-- Adding project members via the Project modal currently accepts MongoDB User IDs (visible on each user's Profile page).
+- Password reset emails currently return the 15-minute reset token in non-production environments (`NODE_ENV !== 'production'`); integrating an SMTP provider (e.g., Gmail App Password via `nodemailer`) is recommended for production email delivery.
+- Google OAuth requires configuring `GOOGLE_CLIENT_ID` in `backend/.env` and `VITE_GOOGLE_CLIENT_ID` in `frontend/.env` with `http://localhost:5173` added to Authorized JavaScript Origins.
 
 ---
 
