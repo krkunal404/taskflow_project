@@ -122,8 +122,8 @@ Branch: `main`
 
 | Issue | Description | Branch | Status | Resolution |
 |---|---|---|---|---|
-| #1 (ISS-01) | Add Google OAuth authentication on the Login page (`https://github.com/krkunal404/taskflow_project/issues/1`) | `frontend` / `backend` | Open | Pending implementation |
-| #2 (ISS-02) | Add Forgot Password / password reset flow on Login page (`https://github.com/krkunal404/taskflow_project/issues/2`) | `frontend` / `backend` | Open | Pending implementation |
+| #1 (ISS-01) | Add Google OAuth authentication on the Login page (`https://github.com/krkunal404/taskflow_project/issues/1`) | `frontend` / `backend` | Resolved | Implemented `POST /api/auth/google` (Google tokeninfo verification) + `Continue with Google` GIS integration on `LoginPage.jsx` |
+| #2 (ISS-02) | Add Forgot Password / password reset flow on Login page (`https://github.com/krkunal404/taskflow_project/issues/2`) | `frontend` / `backend` | Resolved | Implemented `POST /api/auth/forgot-password` & `/reset-password` (SHA-256 hashed 15m token) + `ForgotPasswordPage.jsx` & `ResetPasswordPage.jsx` |
 
 ## Development Activity Log
 
@@ -139,6 +139,7 @@ Branch: `main`
 | 2026-12-24 | `backend` | Phase 3: Implemented Express app (`app.js`), JWT (`HS256`), auth/validation/ObjectId/error middleware, Auth/User/Project/Task controllers & routes, and Supertest API tests | `backend/package.json`, `backend/package-lock.json`, `backend/src/{app,index}.js`, `backend/src/utils/{AppError,asyncHandler,jwt}.js`, `backend/src/middleware/{auth,errorHandler,validate,validateObjectId}.js`, `backend/src/controllers/{auth,user,project,task}Controller.js`, `backend/src/routes/{auth,user,project,task}Routes.js`, `backend/tests/api.test.js`, `TASK.md` | 2/2 suites passed (`17 passed`, `2` live Atlas tests skipped pending `MONGO_URI`) |
 | 2026-12-24 | `frontend` | Phase 4: Configured Tailwind CSS v4, React Router, Axios client, AuthContext, AppLayout, Login/Register/Dashboard/Projects/ProjectDetails/Kanban/Profile/404 pages, and Vitest + RTL tests | `frontend/package.json`, `frontend/vite.config.js`, `frontend/index.html`, `frontend/src/index.css`, `frontend/src/App.jsx`, `frontend/src/services/*`, `frontend/src/context/AuthContext.jsx`, `frontend/src/hooks/useAuth.js`, `frontend/src/layouts/AppLayout.jsx`, `frontend/src/components/*`, `frontend/src/pages/*`, `frontend/src/__tests__/App.test.jsx`, `TASK.md` | `oxlint` 0 errors (7 warnings); Vitest 6/6 passed; `vite build` succeeded |
 | 2026-12-24 | `main` | Phase 5 & 6: Merged `frontend` → `main` (`63e270d`), ran backend & frontend test suites and production build on `main`, completed `README.md` schema/API/testing docs, and updated `TASK.md` | `README.md`, `TASK.md` | Backend 2/2 suites (`17` passed, `2` live Atlas tests skipped pending `MONGO_URI`); Frontend `6/6` passed, `vite build` succeeded |
+| 2026-12-25 | `main` | Resolved GitHub Issues #1 (Google OAuth) and #2 (Forgot/Reset Password) across `database`, `backend`, and `frontend`, merged to `main`, and closed issues | `.env.example`, `backend/.env.example`, `backend/src/models/User.js`, `backend/src/controllers/authController.js`, `backend/src/routes/authRoutes.js`, `backend/tests/api.test.js`, `frontend/src/App.jsx`, `frontend/src/context/AuthContext.jsx`, `frontend/src/services/authService.js`, `frontend/src/pages/{Login,ForgotPassword,ResetPassword}Page.jsx`, `frontend/src/__tests__/App.test.jsx`, `TASK.md` | Backend `21/21` passed; Frontend `8/8` passed; `vite build` succeeded; Issues #1 & #2 closed |
 
 ## Final Completion Checklist
 
