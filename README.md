@@ -139,19 +139,98 @@ The Vite dev server proxies `/api` requests to `http://localhost:5000`.
 ---
 
 ## Database Schema
-*(To be documented after Phase 2: Database Development on the `database` branch.)*
+
+### `User`
+- `name` (`String`, required, 2–50 chars, trimmed)
+- `email` (`String`, required, unique, lowercase, regex-validated, indexed)
+- `password` (`String`, required, min 6 chars, `select: false`, bcrypt-hashed via `pre('save')`)
+- `createdAt`, `updatedAt` (`timestamps: true`)
+
+### `Project`
+- `name` (`String`, required, 2–100 chars, trimmed)
+- `description` (`String`, max 1000 chars)
+- `owner` (`ObjectId` ref `User`, required, indexed)
+- `members` (`[ObjectId]` ref `User`, indexed; `owner` automatically included & deduplicated)
+- `createdAt`, `updatedAt` (`timestamps: true`)
+
+### `Task`
+- `title` (`String`, required, 2–150 chars, trimmed)
+- `description` (`String`, max 2000 chars)
+- `status` (`'To Do' | 'In Progress' | 'Done'`, default `'To Do'`)
+- `priority` (`'Low' | 'Medium' | 'High'`, default `'Medium'`)
+- `dueDate` (`Date | null`)
+- `project` (`ObjectId` ref `Project`, required)
+- `assignedTo` (`ObjectId | null` ref `User`, must belong to `project.members`)
+- `createdBy` (`ObjectId` ref `User`, required)
+- Indexes: `{ project, status }`, `{ project, priority }`, `{ assignedTo, status }`, `{ dueDate }`, `{ createdAt: -1 }`
+- `createdAt`, `updatedAt` (`timestamps: true`)
+
+---
 
 ## API Endpoint Documentation
-*(To be documented after Phases 3–5: Backend Development on the `backend` branch.)*
+
+All protected routes require `Authorization: Bearer <jwt_token>`.
+
+### Authentication
+- `POST /api/auth/register` — Register a new user (`name`, `email`, `password`) → `201`
+- `POST /api/auth/login` — Login with `email` and `password` → `200`
+- `GET /api/auth/me` — Get current authenticated user → `200`
+
+### Projects
+- `POST /api/projects` — Create a project (`name`, `description?`, `members?`) → `201`
+- `GET /api/projects` — List projects owned by or shared with current user (paginated) → `200`
+- `GET /api/projects/:id` — Get project details (member/owner only) → `200`
+- `PUT /api/projects/:id` — Update project (owner only) → `200`
+- `DELETE /api/projects/:id` — Delete project and its tasks (owner only) → `200`
+
+### Tasks
+- `POST /api/tasks` — Create task in a project (member/owner only; `assignedTo` must be a project member) → `201`
+- `GET /api/tasks` — List tasks with `search`, `status`, `priority`, `assignedTo`, `project`, `sortBy`, `order`, `page`, `limit` → `200`
+- `GET /api/tasks/:id` — Get task details → `200`
+- `PUT /api/tasks/:id` — Update task fields → `200`
+- `PATCH /api/tasks/:id/status` — Update task status (`To Do`, `In Progress`, `Done`) → `200`
+- `DELETE /api/tasks/:id` — Delete task → `200`
+
+### Profile
+- `GET /api/users/profile` — Get current user profile → `200`
+- `PUT /api/users/profile` — Update `name` and/or `email` → `200`
+- `PUT /api/users/change-password` — Change password (`currentPassword`, `newPassword`) → `200`
+
+---
 
 ## Testing Instructions
-*(Automated Jest/Supertest and React Testing Library commands and manual test steps will be added as tests are implemented in Phases 2–5.)*
+
+### Automated Tests
+
+Run backend Jest + Supertest suites:
+```bash
+npm --prefix backend test
+```
+*(Add your MongoDB Atlas `MONGO_URI` and `JWT_SECRET` to `backend/.env` to also execute the live Atlas integration test blocks.)*
+
+Run frontend Vitest + React Testing Library suites, lint, and production build:
+```bash
+npm --prefix frontend test
+npm --prefix frontend run lint
+npm --prefix frontend run build
+```
+
+### Manual End-to-End Verification
+1. Set `MONGO_URI` and `JWT_SECRET` in `backend/.env`.
+2. Start backend (`npm run dev:backend`) and frontend (`npm run dev:frontend`).
+3. Register a new user at `/register`, verify redirect to `/dashboard`.
+4. Create a project on `/projects`, open `/projects/:id`, and add tasks with priorities and due dates.
+5. Open `/kanban`, filter/search/sort tasks, and move tasks between `To Do`, `In Progress`, and `Done` (reload page to verify MongoDB persistence).
+6. Visit `/profile` to update your name or change your password.
+
+---
 
 ## Screenshots
-*(To be added in Phase 6 / Final Quality Assurance.)*
+*(Capture and attach screenshots of Dashboard, Projects, Kanban Board, and Profile pages after connecting your live MongoDB Atlas cluster.)*
 
 ## Known Limitations
-*(To be updated upon completion of integration testing.)*
+- Live MongoDB Atlas persistence tests in `backend/tests/database.test.js` and `backend/tests/api.test.js` are skipped automatically until `MONGO_URI` is configured in `backend/.env`.
+- Adding project members via the Project modal currently accepts MongoDB User IDs (visible on each user's Profile page).
 
 ---
 
