@@ -230,10 +230,15 @@ export default function LoginPage() {
             </div>
 
             {googleClientId ? (
-              <div ref={googleButtonRef} className="flex justify-center" />
+              <div
+                ref={googleButtonRef}
+                data-testid="google-signin-container"
+                className="flex justify-center"
+              />
             ) : (
               <button
                 type="button"
+                data-testid="google-signin-container"
                 onClick={() =>
                   setError(
                     'Google OAuth requires VITE_GOOGLE_CLIENT_ID in frontend/.env and GOOGLE_CLIENT_ID in backend/.env.'

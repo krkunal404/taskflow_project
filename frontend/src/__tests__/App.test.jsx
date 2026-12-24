@@ -5,7 +5,7 @@ import { describe, expect, test, vi } from 'vitest';
 import DashboardCards from '../components/DashboardCards';
 import KanbanColumn from '../components/KanbanColumn';
 import ProtectedRoute from '../components/ProtectedRoute';
-import { AuthContext } from '../context/AuthContext';
+import { AuthContext } from '../context/authContextObject';
 import ForgotPasswordPage from '../pages/ForgotPasswordPage';
 import LoginPage from '../pages/LoginPage';
 import RegisterPage from '../pages/RegisterPage';
@@ -81,7 +81,7 @@ describe('Authentication UI & Validation', () => {
       'href',
       '/forgot-password'
     );
-    expect(screen.getByRole('button', { name: /continue with google/i })).toBeInTheDocument();
+    expect(screen.getByTestId('google-signin-container')).toBeInTheDocument();
   });
 
   test('ForgotPasswordPage validates email before submitting', async () => {
