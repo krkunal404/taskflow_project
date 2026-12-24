@@ -122,6 +122,8 @@ Branch: `main`
 
 | Issue | Description | Branch | Status | Resolution |
 |---|---|---|---|---|
+| #1 (ISS-01) | Add Google OAuth authentication on the Login page (`https://github.com/krkunal404/taskflow_project/issues/1`) | `frontend` / `backend` | Open | Pending implementation |
+| #2 (ISS-02) | Add Forgot Password / password reset flow on Login page (`https://github.com/krkunal404/taskflow_project/issues/2`) | `frontend` / `backend` | Open | Pending implementation |
 
 ## Development Activity Log
 
