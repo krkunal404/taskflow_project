@@ -36,6 +36,10 @@ router.post(
       .withMessage('Password is required')
       .isLength({ min: 6 })
       .withMessage('Password must be at least 6 characters'),
+    body('role')
+      .optional()
+      .isIn(['employee', 'manager'])
+      .withMessage('Role must be employee or manager'),
   ],
   validate,
   createEmployee

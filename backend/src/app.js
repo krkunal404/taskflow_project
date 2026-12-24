@@ -1,5 +1,6 @@
 import cors from 'cors';
 import express from 'express';
+import helmet from 'helmet';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import requireDb from './middleware/requireDb.js';
 import authRoutes from './routes/authRoutes.js';
@@ -10,6 +11,7 @@ import userRoutes from './routes/userRoutes.js';
 
 const app = express();
 
+app.use(helmet());
 app.use(
   cors({
     origin: process.env.CLIENT_URL || 'http://localhost:5173',

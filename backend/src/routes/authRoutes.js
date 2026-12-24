@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { rateLimit } from 'express-rate-limit';
 import { body } from 'express-validator';
 import {
   forgotPassword,
@@ -13,8 +14,21 @@ import validate from '../middleware/validate.js';
 
 const router = Router();
 
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 25,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => process.env.NODE_ENV === 'test',
+  message: {
+    success: false,
+    message: 'Too many authentication attempts. Please try again in 15 minutes.',
+  },
+});
+
 router.post(
   '/register',
+  authLimiter,
   [
     body('name')
       .trim()
@@ -45,6 +59,7 @@ router.post(
 
 router.post(
   '/login',
+  authLimiter,
   [
     body('email')
       .trim()
@@ -60,6 +75,7 @@ router.post(
 
 router.post(
   '/google',
+  authLimiter,
   [body('credential').notEmpty().withMessage('Google credential token is required')],
   validate,
   googleAuth
@@ -67,6 +83,7 @@ router.post(
 
 router.post(
   '/forgot-password',
+  authLimiter,
   [
     body('email')
       .trim()
@@ -81,6 +98,7 @@ router.post(
 
 router.post(
   '/reset-password',
+  authLimiter,
   [
     body('token').trim().notEmpty().withMessage('Reset token is required'),
     body('newPassword')
