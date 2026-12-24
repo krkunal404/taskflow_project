@@ -38,7 +38,7 @@ const projectSchema = new mongoose.Schema(
   }
 );
 
-projectSchema.pre('save', function ensureOwnerInMembers(next) {
+projectSchema.pre('save', function ensureOwnerInMembers() {
   if (this.owner) {
     const ownerId = this.owner.toString();
     const seen = new Set();
@@ -58,7 +58,6 @@ projectSchema.pre('save', function ensureOwnerInMembers(next) {
 
     this.members = uniqueMembers;
   }
-  next();
 });
 
 projectSchema.index({ owner: 1 });

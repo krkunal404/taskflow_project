@@ -20,6 +20,18 @@ const userSchema = new mongoose.Schema(
       trim: true,
       match: [EMAIL_REGEX, 'Please provide a valid email address'],
     },
+    company: {
+      type: String,
+      trim: true,
+      maxlength: [100, 'Company name cannot exceed 100 characters'],
+      default: 'Default Workspace',
+      index: true,
+    },
+    role: {
+      type: String,
+      enum: ['manager', 'employee'],
+      default: 'employee',
+    },
     password: {
       type: String,
       required: [true, 'Password is required'],
