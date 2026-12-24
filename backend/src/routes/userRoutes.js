@@ -1,12 +1,45 @@
 import { Router } from 'express';
 import { body } from 'express-validator';
-import { changePassword, getProfile, updateProfile } from '../controllers/userController.js';
+import {
+  changePassword,
+  createEmployee,
+  getProfile,
+  getUsers,
+  updateProfile,
+} from '../controllers/userController.js';
 import { protect } from '../middleware/auth.js';
 import validate from '../middleware/validate.js';
 
 const router = Router();
 
 router.use(protect);
+
+router.get('/', getUsers);
+
+router.post(
+  '/',
+  [
+    body('name')
+      .trim()
+      .notEmpty()
+      .withMessage('Name is required')
+      .isLength({ min: 2, max: 50 })
+      .withMessage('Name must be between 2 and 50 characters'),
+    body('email')
+      .trim()
+      .notEmpty()
+      .withMessage('Email is required')
+      .isEmail()
+      .withMessage('Please provide a valid email'),
+    body('password')
+      .notEmpty()
+      .withMessage('Password is required')
+      .isLength({ min: 6 })
+      .withMessage('Password must be at least 6 characters'),
+  ],
+  validate,
+  createEmployee
+);
 
 router.get('/profile', getProfile);
 

@@ -7,14 +7,19 @@ import { signToken } from '../utils/jwt.js';
  * POST /api/auth/register
  */
 export const register = asyncHandler(async (req, res) => {
-  const { name, email, password } = req.body;
+  const { name, email, password, company } = req.body;
 
   const existing = await User.findOne({ email: email.toLowerCase().trim() });
   if (existing) {
     throw new AppError('Email is already registered', 409);
   }
 
-  const user = await User.create({ name, email, password });
+  const user = await User.create({
+    name,
+    email,
+    password,
+    ...(typeof company === 'string' && company.trim() ? { company: company.trim() } : {}),
+  });
   const token = signToken(user._id);
 
   res.status(201).json({
