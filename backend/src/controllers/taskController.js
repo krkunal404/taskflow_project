@@ -1,7 +1,9 @@
 import { Project, Task } from '../models/index.js';
 import AppError from '../utils/AppError.js';
 import asyncHandler from '../utils/asyncHandler.js';
-import { isProjectMember } from './projectController.js';
+import { isProjectMember, isProjectOwner } from './projectController.js';
+
+const STATUS_ORDER = { 'To Do': 0, 'In Progress': 1, Done: 2 };
 
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -11,7 +13,20 @@ const TASK_POPULATE = [
   { path: 'project', select: 'name owner' },
   { path: 'assignedTo', select: 'name email' },
   { path: 'createdBy', select: 'name email' },
+  { path: 'activityLog.performedBy', select: 'name email' },
 ];
+
+export function canManageProjectWork(project, user) {
+  return isProjectOwner(project, user._id) || user.role === 'manager';
+}
+
+function sanitizeTaskForUser(taskDoc, project, user) {
+  const obj = taskDoc.toJSON ? taskDoc.toJSON() : { ...taskDoc };
+  if (!canManageProjectWork(project, user)) {
+    delete obj.activityLog;
+  }
+  return obj;
+}
 
 /**
  * POST /api/tasks
@@ -24,8 +39,8 @@ export const createTask = asyncHandler(async (req, res) => {
     throw new AppError('Project not found', 404);
   }
 
-  if (!isProjectMember(project, req.user._id)) {
-    throw new AppError('You are not a member of this project', 403);
+  if (!canManageProjectWork(project, req.user)) {
+    throw new AppError('Only the project manager or a manager can create and assign tasks', 403);
   }
 
   if (assignedTo && !isProjectMember(project, assignedTo)) {
@@ -41,6 +56,13 @@ export const createTask = asyncHandler(async (req, res) => {
     project: project._id,
     assignedTo: assignedTo || null,
     createdBy: req.user._id,
+    activityLog: [
+      {
+        action: 'Task Created',
+        details: `Created "${title}"${assignedTo ? ' with assignee' : ''}`,
+        performedBy: req.user._id,
+      },
+    ],
   });
 
   await task.populate(TASK_POPULATE);
@@ -106,7 +128,7 @@ export const getTasks = asyncHandler(async (req, res) => {
   res.status(200).json({
     success: true,
     data: {
-      tasks,
+      tasks: tasks.map((t) => sanitizeTaskForUser(t, t.project, req.user)),
       pagination: {
         page,
         limit,
@@ -133,7 +155,7 @@ export const getTaskById = asyncHandler(async (req, res) => {
 
   res.status(200).json({
     success: true,
-    data: { task },
+    data: { task: sanitizeTaskForUser(task, project, req.user) },
   });
 });
 
@@ -151,22 +173,57 @@ export const updateTask = asyncHandler(async (req, res) => {
     throw new AppError('Access denied to this task', 403);
   }
 
+  if (!canManageProjectWork(project, req.user)) {
+    throw new AppError('Only the project manager or a manager can edit or reassign tasks', 403);
+  }
+
   const { title, description, status, priority, dueDate, assignedTo } = req.body;
+  const changes = [];
 
   if (assignedTo !== undefined && assignedTo !== null && assignedTo !== '') {
     if (!isProjectMember(project, assignedTo)) {
       throw new AppError('Assigned user must be a member of the project', 400);
     }
+    if (String(task.assignedTo || '') !== String(assignedTo)) {
+      changes.push('reassigned member');
+    }
     task.assignedTo = assignedTo;
   } else if (assignedTo === null || assignedTo === '') {
+    if (task.assignedTo) changes.push('cleared assignee');
     task.assignedTo = null;
   }
 
-  if (typeof title === 'string') task.title = title;
-  if (typeof description === 'string') task.description = description;
-  if (status !== undefined) task.status = status;
-  if (priority !== undefined) task.priority = priority;
-  if (dueDate !== undefined) task.dueDate = dueDate;
+  if (typeof title === 'string' && title !== task.title) {
+    task.title = title;
+    changes.push('updated title');
+  }
+  if (typeof description === 'string' && description !== task.description) {
+    task.description = description;
+    changes.push('updated description');
+  }
+  if (status !== undefined && status !== task.status) {
+    if ((STATUS_ORDER[status] ?? 0) < (STATUS_ORDER[task.status] ?? 0)) {
+      throw new AppError(`Cannot move task backward from "${task.status}" to "${status}"`, 400);
+    }
+    changes.push(`status ${task.status} -> ${status}`);
+    task.status = status;
+  }
+  if (priority !== undefined && priority !== task.priority) {
+    changes.push(`priority ${task.priority} -> ${priority}`);
+    task.priority = priority;
+  }
+  if (dueDate !== undefined) {
+    task.dueDate = dueDate;
+    changes.push('updated due date');
+  }
+
+  if (changes.length > 0) {
+    task.activityLog.push({
+      action: 'Task Updated',
+      details: changes.join(', '),
+      performedBy: req.user._id,
+    });
+  }
 
   await task.save();
   await task.populate(TASK_POPULATE);
@@ -191,13 +248,26 @@ export const updateTaskStatus = asyncHandler(async (req, res) => {
     throw new AppError('Access denied to this task', 403);
   }
 
+  if ((STATUS_ORDER[req.body.status] ?? 0) < (STATUS_ORDER[task.status] ?? 0)) {
+    throw new AppError(`Cannot move task backward from "${task.status}" to "${req.body.status}"`, 400);
+  }
+
+  const prevStatus = task.status;
   task.status = req.body.status;
+  if (prevStatus !== req.body.status) {
+    task.activityLog.push({
+      action: req.body.status === 'Done' ? 'Task Submitted' : 'Status Updated',
+      details: `Moved from ${prevStatus} to ${req.body.status}`,
+      performedBy: req.user._id,
+    });
+  }
+
   await task.save();
   await task.populate(TASK_POPULATE);
 
   res.status(200).json({
     success: true,
-    data: { task },
+    data: { task: sanitizeTaskForUser(task, project, req.user) },
   });
 });
 
@@ -213,6 +283,10 @@ export const deleteTask = asyncHandler(async (req, res) => {
   const project = await Project.findById(task.project);
   if (!project || !isProjectMember(project, req.user._id)) {
     throw new AppError('Access denied to this task', 403);
+  }
+
+  if (!canManageProjectWork(project, req.user)) {
+    throw new AppError('Only the project manager or a manager can delete tasks', 403);
   }
 
   await task.deleteOne();

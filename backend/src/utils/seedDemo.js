@@ -7,11 +7,15 @@ const DEMO_USERS = [
     name: 'Jordan Taylor',
     email: 'demo@taskflow.app',
     password: 'Password@123',
+    company: 'Acme Operations',
+    role: 'manager',
   },
   {
     name: 'Alex Morgan',
     email: 'alex@taskflow.app',
     password: 'Password@123',
+    company: 'Acme Operations',
+    role: 'employee',
   },
 ];
 
