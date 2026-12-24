@@ -65,6 +65,7 @@ describe('Authentication UI & Validation', () => {
     renderWithAuth(<RegisterPage />);
 
     await user.type(screen.getByLabelText(/full name/i), 'Alice Morgan');
+    await user.type(screen.getByLabelText(/company \/ organization/i), 'Acme Corp');
     await user.type(screen.getByLabelText(/email address/i), 'alice@example.com');
     await user.type(screen.getByLabelText(/^password$/i), 'password123');
     await user.type(screen.getByLabelText(/confirm password/i), 'different123');
