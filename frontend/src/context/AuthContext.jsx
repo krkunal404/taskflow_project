@@ -1,6 +1,6 @@
 import { createContext, useCallback, useEffect, useState } from 'react';
 import { TOKEN_STORAGE_KEY } from '../services/api';
-import { fetchCurrentUser, loginUser, registerUser } from '../services/authService';
+import { fetchCurrentUser, googleLogin, loginUser, registerUser } from '../services/authService';
 import { disableDemoMode, enableDemoMode, getDemoUser, isDemoMode } from '../services/demoStore';
 
 export const AuthContext = createContext(null);
@@ -76,6 +76,15 @@ export function AuthProvider({ children }) {
     return result.user;
   };
 
+  const loginWithGoogle = async (credential) => {
+    disableDemoMode();
+    const result = await googleLogin(credential);
+    localStorage.setItem(TOKEN_STORAGE_KEY, result.token);
+    setToken(result.token);
+    setUser(result.user);
+    return result.user;
+  };
+
   const enterDemo = () => {
     enableDemoMode();
     const demoUser = getDemoUser();
@@ -93,6 +102,7 @@ export function AuthProvider({ children }) {
         loading,
         isAuthenticated: Boolean(user && token),
         login,
+        loginWithGoogle,
         register,
         enterDemo,
         logout,
