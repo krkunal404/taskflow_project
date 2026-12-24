@@ -32,6 +32,10 @@ export const getUsers = asyncHandler(async (req, res) => {
  * Add a new employee account without changing the caller's session.
  */
 export const createEmployee = asyncHandler(async (req, res) => {
+  if (req.user.role !== 'manager') {
+    throw new AppError('Only managers can add employees to the company', 403);
+  }
+
   const { name, email, password, role = 'employee' } = req.body;
   const normalizedEmail = email.toLowerCase().trim();
 

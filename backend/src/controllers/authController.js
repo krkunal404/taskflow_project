@@ -18,6 +18,7 @@ export const register = asyncHandler(async (req, res) => {
     name,
     email,
     password,
+    role: 'manager',
     ...(typeof company === 'string' && company.trim() ? { company: company.trim() } : {}),
   });
   const token = signToken(user._id);
