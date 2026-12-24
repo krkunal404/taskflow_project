@@ -124,6 +124,10 @@ Branch: `main`
 |---|---|---|---|---|
 | #1 (ISS-01) | Add Google OAuth authentication on the Login page (`https://github.com/krkunal404/taskflow_project/issues/1`) | `frontend` / `backend` | Resolved | Implemented `POST /api/auth/google` (Google tokeninfo verification) + `Continue with Google` GIS integration on `LoginPage.jsx` |
 | #2 (ISS-02) | Add Forgot Password / password reset flow on Login page (`https://github.com/krkunal404/taskflow_project/issues/2`) | `frontend` / `backend` | Resolved | Implemented `POST /api/auth/forgot-password` & `/reset-password` (SHA-256 hashed 15m token) + `ForgotPasswordPage.jsx` & `ResetPasswordPage.jsx` |
+| #3 (SEC-01) | Restrict project member resolution to owner's company (`https://github.com/krkunal404/taskflow_project/issues/3`) | `backend` | Resolved | Scoped `resolveValidMembers` in `projectController.js` to `req.user.company` |
+| #4 (SEC-02) | Add rate limiting to auth & password-reset routes (`https://github.com/krkunal404/taskflow_project/issues/4`) | `backend` | Resolved | Added `express-rate-limit` (`authLimiter`) on `/api/auth/*` in `authRoutes.js` |
+| #5 (SEC-03) | Add Helmet headers & validate role in `POST /api/users` (`https://github.com/krkunal404/taskflow_project/issues/5`) | `backend` | Resolved | Mounted `helmet()` in `app.js` and added `isIn(['employee', 'manager'])` in `userRoutes.js` |
+| #6 (SEC-04) | Enforce manager role on project creation (`https://github.com/krkunal404/taskflow_project/issues/6`) | `backend` | Resolved | Guarded `createProject` in `projectController.js` with `req.user.role === 'manager'` |
 
 ## Development Activity Log
 
