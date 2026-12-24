@@ -1,4 +1,4 @@
-import { ArrowLeft, Plus, Search, Users } from 'lucide-react';
+import { ArrowLeft, History, Plus, Search, Shield, Users } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -6,7 +6,10 @@ import ErrorMessage from '../components/ErrorMessage';
 import LoadingSpinner from '../components/LoadingSpinner';
 import TaskCard from '../components/TaskCard';
 import TaskFormModal from '../components/TaskFormModal';
-import { fetchProjectById } from '../services/projectService';
+import WorkloadReport from '../components/WorkloadReport';
+import useAuth from '../hooks/useAuth';
+import { fetchProjectById, updateProject } from '../services/projectService';
+import { fetchUsers } from '../services/userService';
 import {
   createTask,
   deleteTask,
@@ -14,12 +17,14 @@ import {
   updateTask,
   updateTaskStatus,
 } from '../services/taskService';
-import { getErrorMessage } from '../utils/formatters';
+import { formatDate, getErrorMessage } from '../utils/formatters';
 
 export default function ProjectDetailsPage() {
   const { id } = useParams();
+  const { user } = useAuth();
   const [project, setProject] = useState(null);
   const [tasks, setTasks] = useState([]);
+  const [companyEmployees, setCompanyEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -37,7 +42,7 @@ export default function ProjectDetailsPage() {
 
   const loadProjectAndTasks = useCallback(async () => {
     try {
-      const [proj, taskData] = await Promise.all([
+      const [proj, taskData, empList] = await Promise.all([
         fetchProjectById(id),
         fetchTasks({
           project: id,
@@ -45,9 +50,11 @@ export default function ProjectDetailsPage() {
           ...(statusFilter ? { status: statusFilter } : {}),
           ...(priorityFilter ? { priority: priorityFilter } : {}),
         }),
+        fetchUsers().catch(() => []),
       ]);
       setProject(proj);
       setTasks(taskData.tasks || []);
+      setCompanyEmployees(empList || []);
     } catch (err) {
       setError(getErrorMessage(err, 'Failed to load project details.'));
     } finally {
@@ -102,6 +109,29 @@ export default function ProjectDetailsPage() {
     }
   };
 
+  const handleReassignTask = async (taskId, helperId) => {
+    try {
+      const updated = await updateTask(taskId, { assignedTo: helperId });
+      setTasks((prev) => prev.map((t) => (t._id === updated._id ? updated : t)));
+    } catch (err) {
+      setError(getErrorMessage(err, 'Failed to reassign task.'));
+    }
+  };
+
+  const handleAddMemberAndAssign = async (helperId, taskId) => {
+    try {
+      const existingIds = (project.members || []).map((m) => m._id || m);
+      const updatedProject = await updateProject(project._id, {
+        members: [...new Set([...existingIds, helperId])],
+      });
+      setProject(updatedProject);
+      const updatedTask = await updateTask(taskId, { assignedTo: helperId });
+      setTasks((prev) => prev.map((t) => (t._id === updatedTask._id ? updatedTask : t)));
+    } catch (err) {
+      setError(getErrorMessage(err, 'Failed to add helper to project.'));
+    }
+  };
+
   if (loading) {
     return <LoadingSpinner label="Loading project details..." />;
   }
@@ -117,54 +147,89 @@ export default function ProjectDetailsPage() {
     );
   }
 
+  const ownerId = project.owner?._id || project.owner;
+  const canManage = ownerId === user?._id || user?.role === 'manager';
+
+  const auditEntries = canManage
+    ? tasks
+        .flatMap((t) =>
+          (t.activityLog || []).map((entry, idx) => ({
+            id: entry._id || `${t._id}-${idx}`,
+            taskTitle: t.title,
+            action: entry.action,
+            details: entry.details,
+            actor: entry.performedBy?.name || 'System',
+            timestamp: entry.timestamp,
+          }))
+        )
+        .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+    : [];
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 dark:border-slate-800 sm:flex-row sm:items-center">
         <div>
           <Link
             to="/projects"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-blue-700"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-blue-700 dark:text-slate-400"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Back to Projects
           </Link>
-          <h1 className="mt-2 text-xl font-semibold text-slate-900">{project.name}</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <div className="mt-2 flex flex-wrap items-center gap-2.5">
+            <h1 className="text-xl font-semibold text-slate-900 dark:text-white">{project.name}</h1>
+            <span className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+              <Shield className="h-3 w-3 text-blue-700 dark:text-blue-400" />
+              {canManage ? 'Project Manager Access' : 'Employee Access (Status Only)'}
+            </span>
+          </div>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             {project.description || 'No description provided.'}
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setEditingTask(null);
-            setModalError('');
-            setModalOpen(true);
-          }}
-          className="inline-flex items-center gap-2 self-start rounded-md bg-blue-700 px-3.5 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
-        >
-          <Plus className="h-4 w-4" />
-          Add Task
-        </button>
+        {canManage && (
+          <button
+            type="button"
+            onClick={() => {
+              setEditingTask(null);
+              setModalError('');
+              setModalOpen(true);
+            }}
+            className="inline-flex items-center gap-2 self-start rounded-md bg-blue-700 px-3.5 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+          >
+            <Plus className="h-4 w-4" />
+            Add Task
+          </button>
+        )}
       </div>
 
       <ErrorMessage message={error} onDismiss={() => setError('')} />
 
-      <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-2xs">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
-            <Users className="h-4 w-4 text-blue-700" />
+      <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
+            <Users className="h-4 w-4 text-blue-700 dark:text-blue-400" />
             Team Members:
           </span>
           {(project.members || []).map((member) => (
             <span
               key={member._id}
-              className="rounded border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-medium text-slate-700"
+              className="rounded border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
               {member.name}
             </span>
           ))}
         </div>
       </div>
+
+      <WorkloadReport
+        project={project}
+        tasks={tasks}
+        companyEmployees={companyEmployees}
+        canManage={canManage}
+        onReassignTask={handleReassignTask}
+        onAddMemberAndAssign={handleAddMemberAndAssign}
+      />
 
       <div className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-3.5 shadow-2xs sm:grid-cols-3">
         <div className="relative">
@@ -213,16 +278,77 @@ export default function ProjectDetailsPage() {
             <TaskCard
               key={task._id}
               task={task}
-              onEdit={(t) => {
-                setEditingTask(t);
-                setModalError('');
-                setModalOpen(true);
-              }}
-              onDelete={(t) => setTaskToDelete(t)}
+              onEdit={
+                canManage
+                  ? (t) => {
+                      setEditingTask(t);
+                      setModalError('');
+                      setModalOpen(true);
+                    }
+                  : undefined
+              }
+              onDelete={canManage ? (t) => setTaskToDelete(t) : undefined}
               onStatusChange={handleStatusChange}
             />
           ))}
         </div>
+      )}
+
+      {canManage && (
+        <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+            <History className="h-4 w-4 text-blue-700 dark:text-blue-400" />
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                Project Task Audit Log
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Tamper-proof history visible only to Project Managers &amp; Managers.
+              </p>
+            </div>
+          </div>
+
+          {auditEntries.length === 0 ? (
+            <p className="mt-4 text-xs text-slate-500">No task activity recorded yet.</p>
+          ) : (
+            <div className="mt-3 overflow-x-auto">
+              <table className="min-w-full divide-y divide-slate-100 text-left text-xs dark:divide-slate-800">
+                <thead className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <tr>
+                    <th className="py-2 pr-4">Task</th>
+                    <th className="py-2 pr-4">Action</th>
+                    <th className="py-2 pr-4">Details</th>
+                    <th className="py-2 pr-4">Performed By</th>
+                    <th className="py-2">Date</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {auditEntries.map((entry) => (
+                    <tr key={entry.id}>
+                      <td className="py-2.5 pr-4 font-medium text-slate-900 dark:text-slate-100">
+                        {entry.taskTitle}
+                      </td>
+                      <td className="py-2.5 pr-4">
+                        <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                          {entry.action}
+                        </span>
+                      </td>
+                      <td className="py-2.5 pr-4 text-slate-600 dark:text-slate-400">
+                        {entry.details}
+                      </td>
+                      <td className="py-2.5 pr-4 font-medium text-slate-700 dark:text-slate-300">
+                        {entry.actor}
+                      </td>
+                      <td className="py-2.5 text-slate-500 tabular-nums dark:text-slate-400">
+                        {formatDate(entry.timestamp)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       )}
 
       <TaskFormModal
