@@ -99,6 +99,33 @@ describe('Request Validation & ObjectId Middleware', () => {
     expect(res.body.success).toBe(false);
   });
 
+  test('POST /api/auth/google validates credential and returns 503 when GOOGLE_CLIENT_ID is unset', async () => {
+    const invalid = await request(app).post('/api/auth/google').send({});
+    expect(invalid.status).toBe(400);
+
+    const originalClientId = process.env.GOOGLE_CLIENT_ID;
+    delete process.env.GOOGLE_CLIENT_ID;
+    const unconfigured = await request(app)
+      .post('/api/auth/google')
+      .send({ credential: 'dummy.google.token' });
+    expect(unconfigured.status).toBe(503);
+    if (originalClientId !== undefined) {
+      process.env.GOOGLE_CLIENT_ID = originalClientId;
+    }
+  });
+
+  test('POST /api/auth/forgot-password and /reset-password validate inputs', async () => {
+    const forgotInvalid = await request(app)
+      .post('/api/auth/forgot-password')
+      .send({ email: 'not-valid' });
+    expect(forgotInvalid.status).toBe(400);
+
+    const resetInvalid = await request(app)
+      .post('/api/auth/reset-password')
+      .send({ token: '', newPassword: '123' });
+    expect(resetInvalid.status).toBe(400);
+  });
+
   test('validateObjectId passes valid ObjectId and rejects invalid ObjectId with 400 AppError', () => {
     const middleware = validateObjectId('id');
     let nextArg;
@@ -196,5 +223,23 @@ describeLive('Live Atlas End-to-End API Integration', () => {
       .delete(`/api/tasks/${taskId}`)
       .set('Authorization', `Bearer ${tokenA}`);
     expect(delTask.status).toBe(200);
+
+    const forgot = await request(app)
+      .post('/api/auth/forgot-password')
+      .send({ email: 'testa@taskflow.dev' });
+    expect(forgot.status).toBe(200);
+    expect(forgot.body.data.resetToken).toBeDefined();
+
+    const reset = await request(app).post('/api/auth/reset-password').send({
+      token: forgot.body.data.resetToken,
+      newPassword: 'newpassword123',
+    });
+    expect(reset.status).toBe(200);
+
+    const loginNew = await request(app).post('/api/auth/login').send({
+      email: 'testa@taskflow.dev',
+      password: 'newpassword123',
+    });
+    expect(loginNew.status).toBe(200);
   });
 });
