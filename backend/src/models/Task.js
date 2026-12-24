@@ -53,6 +53,21 @@ const taskSchema = new mongoose.Schema(
       ref: 'User',
       required: [true, 'Creator reference is required'],
     },
+    activityLog: [
+      {
+        action: { type: String, required: true },
+        details: { type: String, default: '' },
+        performedBy: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: 'User',
+          required: true,
+        },
+        timestamp: {
+          type: Date,
+          default: Date.now,
+        },
+      },
+    ],
   },
   {
     timestamps: true,
