@@ -15,23 +15,28 @@ describe('Database Connection Guard', () => {
 });
 
 describe('User Model Schema & Validation', () => {
-  test('validates required fields, email format, and password length', () => {
+  test('validates required fields, email format, and password length', async () => {
     const invalidUser = new User({ name: 'A', email: 'bad-email', password: '123' });
-    const err = invalidUser.validateSync();
+    let err;
+    try {
+      await invalidUser.validate();
+    } catch (e) {
+      err = e;
+    }
 
     expect(err.errors.name).toBeDefined();
     expect(err.errors.email).toBeDefined();
     expect(err.errors.password).toBeDefined();
   });
 
-  test('normalizes email and strips password in toJSON', () => {
+  test('normalizes email and strips password in toJSON', async () => {
     const user = new User({
       name: '  Alice Johnson  ',
       email: 'ALICE@Example.com',
       password: 'password123',
     });
 
-    expect(user.validateSync()).toBeUndefined();
+    await expect(user.validate()).resolves.toBeUndefined();
     expect(user.name).toBe('Alice Johnson');
     expect(user.email).toBe('alice@example.com');
     expect(user.toJSON().password).toBeUndefined();
@@ -44,9 +49,14 @@ describe('User Model Schema & Validation', () => {
 });
 
 describe('Project Model Schema & Indexes', () => {
-  test('requires name and owner and sets default empty description', () => {
+  test('requires name and owner and sets default empty description', async () => {
     const invalidProject = new Project({});
-    const err = invalidProject.validateSync();
+    let err;
+    try {
+      await invalidProject.validate();
+    } catch (e) {
+      err = e;
+    }
 
     expect(err.errors.name).toBeDefined();
     expect(err.errors.owner).toBeDefined();
@@ -55,7 +65,7 @@ describe('Project Model Schema & Indexes', () => {
       name: 'TaskFlow MVP',
       owner: new mongoose.Types.ObjectId(),
     });
-    expect(validProject.validateSync()).toBeUndefined();
+    await expect(validProject.validate()).resolves.toBeUndefined();
     expect(validProject.description).toBe('');
   });
 
@@ -68,7 +78,7 @@ describe('Project Model Schema & Indexes', () => {
 });
 
 describe('Task Model Schema, Enums & Indexes', () => {
-  test('applies default status and priority and validates enums', () => {
+  test('applies default status and priority and validates enums', async () => {
     const projectId = new mongoose.Types.ObjectId();
     const userId = new mongoose.Types.ObjectId();
 
@@ -77,7 +87,7 @@ describe('Task Model Schema, Enums & Indexes', () => {
       project: projectId,
       createdBy: userId,
     });
-    expect(validTask.validateSync()).toBeUndefined();
+    await expect(validTask.validate()).resolves.toBeUndefined();
     expect(validTask.status).toBe('To Do');
     expect(validTask.priority).toBe('Medium');
     expect(TASK_STATUSES).toEqual(['To Do', 'In Progress', 'Done']);
@@ -90,7 +100,12 @@ describe('Task Model Schema, Enums & Indexes', () => {
       project: projectId,
       createdBy: userId,
     });
-    const err = invalidTask.validateSync();
+    let err;
+    try {
+      await invalidTask.validate();
+    } catch (e) {
+      err = e;
+    }
     expect(err.errors.status).toBeDefined();
     expect(err.errors.priority).toBeDefined();
   });
