@@ -115,17 +115,19 @@ export default function TeamPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setModalError('');
-            setModalOpen(true);
-          }}
-          className="inline-flex items-center gap-2 self-start rounded-md bg-blue-700 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
-        >
-          <UserPlus className="h-4 w-4" />
-          Add Employee
-        </button>
+        {user?.role === 'manager' && (
+          <button
+            type="button"
+            onClick={() => {
+              setModalError('');
+              setModalOpen(true);
+            }}
+            className="inline-flex items-center gap-2 self-start rounded-md bg-blue-700 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+          >
+            <UserPlus className="h-4 w-4" />
+            Add Employee
+          </button>
+        )}
       </div>
 
       <ErrorMessage message={error} onDismiss={() => setError('')} />
