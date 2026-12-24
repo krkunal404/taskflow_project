@@ -254,7 +254,7 @@ npm --prefix frontend run build
 ![Team Collaboration](frontend/src/assets/team-collab.jpg)
 
 ## Known Limitations
-- Password reset emails currently return the 15-minute reset token in non-production environments (`NODE_ENV !== 'production'`); integrating an SMTP provider (e.g., Gmail App Password via `nodemailer`) is recommended for production email delivery.
+- **Forgot Password Email Delivery (Resend Domain Requirement):** Sending real Forgot Password email links to arbitrary users via Resend requires a verified custom domain connected to Resend. Without a verified domain, `POST /api/auth/forgot-password` provides the 15-minute reset link/token directly in non-production mode (`NODE_ENV !== 'production'`).
 - Google OAuth requires configuring `GOOGLE_CLIENT_ID` in `backend/.env` and `VITE_GOOGLE_CLIENT_ID` in `frontend/.env` with `http://localhost:5173` added to Authorized JavaScript Origins.
 
 ---
@@ -277,7 +277,7 @@ npm --prefix frontend run build
 ---
 
 ## Future Works
-- **Production Email Delivery:** Integrate `nodemailer` (Gmail App Password or verified-domain SMTP/Resend) for automated password reset emails and employee onboarding invitations.
+- **Production Email Delivery:** Connect a verified custom domain to Resend (or configure an SMTP provider such as `nodemailer`) to deliver Forgot Password email links directly to users' inboxes in production.
 - **Real-Time Collaboration:** Add WebSockets (Socket.IO) so Kanban card moves, task assignments, and audit logs update live across connected teammates.
 - **Task Comments & Attachments:** Allow team members to discuss deliverables and attach documents directly inside task cards.
 - **Report Exports:** Add CSV and PDF export for the Manager Workload & Bottleneck Report and Project Audit Logs.
