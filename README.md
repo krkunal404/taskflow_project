@@ -259,8 +259,26 @@ npm --prefix frontend run build
 
 ---
 
-## AI Development Tools & Code0 Activity Log
+## AI Development Tools Usage
 
-| Date | Phase / Task | Tool / Activity | Verification & Outcome |
-|---|---|---|---|
-| | | | |
+### Gemini (Antigravity AI Agent)
+- **Backend & Database Architecture:** Designed Mongoose models (`User`, `Project`, `Task`), company-scoped data isolation, forward-only task status enforcement, and immutable server-side `activityLog` tracking.
+- **REST API & Validation:** Implemented Express controllers and routes for Authentication, Projects, Tasks, and Company Employee Management with `express-validator`, HS256 JWTs, and centralized error handling.
+- **Frontend SaaS UI & UX:** Built the React + Vite + Tailwind CSS v4 interface including the Landing page, split-panel Login/Register, Dashboard, Kanban board, Team directory, Workload bottleneck bar chart, Audit Logs, and Dark/Light mode.
+- **Automated Testing:** Created and verified backend Jest + Supertest suites (`21/21` passing) and frontend Vitest + React Testing Library tests (`8/8` passing).
+
+### Code0
+- **MongoDB Connectivity:** Configured MongoDB Atlas connection (`db.js`), resolved Mongoose 9 `pre('save')` hook behavior in `Project.js`, and added `seedDemo.js` for workspace seeding.
+- **Rate Limiting & Security Headers:** Added `express-rate-limit` on `/api/auth/*` endpoints and `helmet()` HTTP security headers in `app.js`.
+- **Forgot Password Flow:** Implemented SHA-256 hashed 15-minute reset tokens (`POST /api/auth/forgot-password` & `/reset-password`) paired with `ForgotPasswordPage` and `ResetPasswordPage`.
+- **Google OAuth2 Integration:** Added Google Identity Services sign-in on `LoginPage` and server-side Google ID token verification (`POST /api/auth/google`).
+- **Security Code Review & Testing:** Audited the `backend` branch, logged and resolved cross-tenant IDOR, manager guard, and role validation issues (GitHub Issues `#3`–`#6`), and verified all `21` backend + `8` frontend tests.
+
+---
+
+## Future Works
+- **Production Email Delivery:** Integrate `nodemailer` (Gmail App Password or verified-domain SMTP/Resend) for automated password reset emails and employee onboarding invitations.
+- **Real-Time Collaboration:** Add WebSockets (Socket.IO) so Kanban card moves, task assignments, and audit logs update live across connected teammates.
+- **Task Comments & Attachments:** Allow team members to discuss deliverables and attach documents directly inside task cards.
+- **Report Exports:** Add CSV and PDF export for the Manager Workload & Bottleneck Report and Project Audit Logs.
+- **CI/CD Pipeline:** Configure GitHub Actions to run `npm test`, `npm run lint`, and `vite build` automatically on every Pull Request.
