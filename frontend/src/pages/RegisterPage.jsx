@@ -125,10 +125,11 @@ export default function RegisterPage() {
           </div>
 
           <h1 className="mt-4 text-xl font-semibold text-slate-900 dark:text-white lg:mt-0">
-            Create your account
+            Create your Project Owner account
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Set up your profile to start managing projects and team tasks.
+            Register your company workspace as a manager. Employees are added by their manager
+            from the Team page.
           </p>
 
           <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
