@@ -30,10 +30,11 @@ describe('Health & Fallback Routes', () => {
     expect(res.body.success).toBe(true);
   });
 
-  test('GET /api/health returns 200 ok', async () => {
+  test('GET /api/health returns 200 ok with Helmet security headers', async () => {
     const res = await request(app).get('/api/health');
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('ok');
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
   });
 
   test('GET /api/unknown returns 404 JSON error', async () => {
@@ -170,6 +171,7 @@ describeLive('Live Atlas End-to-End API Integration', () => {
   test('registers user, prevents duplicate email, logs in, and creates project/task', async () => {
     const regA = await request(app).post('/api/auth/register').send({
       name: 'User A',
+      company: 'Alpha Corp',
       email: 'testa@taskflow.dev',
       password: 'password123',
     });
@@ -180,6 +182,7 @@ describeLive('Live Atlas End-to-End API Integration', () => {
 
     const dup = await request(app).post('/api/auth/register').send({
       name: 'User A Dup',
+      company: 'Alpha Corp',
       email: 'testa@taskflow.dev',
       password: 'password123',
     });
@@ -187,11 +190,30 @@ describeLive('Live Atlas End-to-End API Integration', () => {
 
     const regB = await request(app).post('/api/auth/register').send({
       name: 'User B',
+      company: 'Beta Corp',
       email: 'testb@taskflow.dev',
       password: 'password123',
     });
     expect(regB.status).toBe(201);
     tokenB = regB.body.data.token;
+    const userBId = regB.body.data.user._id;
+
+    const crossCompanyProj = await request(app)
+      .post('/api/projects')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ name: 'Cross Company Attempt', members: [userBId] });
+    expect(crossCompanyProj.status).toBe(400);
+
+    const invalidRole = await request(app)
+      .post('/api/users')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({
+        name: 'Invalid Role User',
+        email: 'badrole@taskflow.dev',
+        password: 'password123',
+        role: 'superadmin',
+      });
+    expect(invalidRole.status).toBe(400);
 
     const proj = await request(app)
       .post('/api/projects')

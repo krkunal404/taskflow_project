@@ -19,15 +19,19 @@ export function isProjectMember(project, userId) {
   });
 }
 
-async function resolveValidMembers(memberInputs = []) {
+async function resolveValidMembers(memberInputs = [], company = null) {
   if (!Array.isArray(memberInputs) || memberInputs.length === 0) {
     return [];
   }
 
   const uniqueIds = [...new Set(memberInputs.map((id) => String(id)))];
-  const users = await User.find({ _id: { $in: uniqueIds } }).select('_id');
+  const query = {
+    _id: { $in: uniqueIds },
+    ...(company ? { company } : {}),
+  };
+  const users = await User.find(query).select('_id');
   if (users.length !== uniqueIds.length) {
-    throw new AppError('One or more project members do not exist', 400);
+    throw new AppError('One or more project members do not exist in your company', 400);
   }
 
   return users.map((u) => u._id);
@@ -37,8 +41,12 @@ async function resolveValidMembers(memberInputs = []) {
  * POST /api/projects
  */
 export const createProject = asyncHandler(async (req, res) => {
+  if (req.user.role !== 'manager') {
+    throw new AppError('Only managers can create projects', 403);
+  }
+
   const { name, description = '', members = [] } = req.body;
-  const validMemberIds = await resolveValidMembers(members);
+  const validMemberIds = await resolveValidMembers(members, req.user.company);
 
   const project = await Project.create({
     name,
@@ -138,7 +146,7 @@ export const updateProject = asyncHandler(async (req, res) => {
     project.description = description;
   }
   if (Array.isArray(members)) {
-    project.members = await resolveValidMembers(members);
+    project.members = await resolveValidMembers(members, req.user.company);
   }
 
   await project.save();
