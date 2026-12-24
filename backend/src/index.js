@@ -1,24 +1,19 @@
 import 'dotenv/config';
-import express from 'express';
-import cors from 'cors';
-import healthRouter from './routes/health.js';
+import app from './app.js';
+import { connectDB } from './config/db.js';
 
-const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
-app.use(express.json());
+async function startServer() {
+  try {
+    await connectDB();
+    app.listen(PORT, () => {
+      console.log(`Server listening on http://localhost:${PORT}`);
+    });
+  } catch (err) {
+    console.error('Failed to start server:', err.message);
+    process.exit(1);
+  }
+}
 
-app.use('/api/health', healthRouter);
-
-app.get('/', (req, res) => {
-  res.json({ message: 'Taskflow API is running' });
-});
-
-app.use((req, res) => {
-  res.status(404).json({ error: 'Not found' });
-});
-
-app.listen(PORT, () => {
-  console.log(`Server listening on http://localhost:${PORT}`);
-});
+startServer();
