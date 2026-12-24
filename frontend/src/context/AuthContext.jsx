@@ -1,9 +1,8 @@
-import { createContext, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { TOKEN_STORAGE_KEY } from '../services/api';
 import { fetchCurrentUser, googleLogin, loginUser, registerUser } from '../services/authService';
 import { disableDemoMode, enableDemoMode, getDemoUser, isDemoMode } from '../services/demoStore';
-
-export const AuthContext = createContext(null);
+import { AuthContext } from './authContextObject';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
