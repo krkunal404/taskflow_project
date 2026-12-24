@@ -41,15 +41,15 @@ export default function DashboardCards({ stats }) {
         return (
           <div
             key={card.label}
-            className="rounded-lg border border-slate-200 bg-white p-4 shadow-2xs transition-colors duration-150 hover:border-slate-300"
+            className="rounded-lg border border-slate-200 bg-white p-4 shadow-2xs transition-colors duration-150 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-500">{card.label}</span>
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{card.label}</span>
               <div className={`flex h-7 w-7 items-center justify-center rounded-md ${card.accent}`}>
                 <Icon className="h-3.5 w-3.5" />
               </div>
             </div>
-            <p className="mt-2.5 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
+            <p className="mt-2.5 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums dark:text-white">
               {card.value}
             </p>
           </div>

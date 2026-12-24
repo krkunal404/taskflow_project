@@ -75,18 +75,18 @@ export default function ProfilePage() {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-slate-200 pb-5">
-        <h1 className="text-xl font-semibold text-slate-900">Profile Settings</h1>
-        <p className="mt-1 text-sm text-slate-500">
+      <div className="border-b border-slate-200 pb-5 dark:border-slate-800">
+        <h1 className="text-xl font-semibold text-slate-900 dark:text-white">Profile Settings</h1>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
           Manage your personal details and account security.
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section className="rounded-lg border border-slate-200 bg-white p-6 shadow-2xs">
-          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
-            <User className="h-4 w-4 text-blue-700" />
-            <h2 className="text-sm font-semibold text-slate-900">Account Information</h2>
+        <section className="rounded-lg border border-slate-200 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4 dark:border-slate-800">
+            <User className="h-4 w-4 text-blue-700 dark:text-blue-400" />
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Account Information</h2>
           </div>
 
           <form onSubmit={handleProfileSubmit} className="mt-5 space-y-4">
@@ -139,10 +139,10 @@ export default function ProfilePage() {
           </form>
         </section>
 
-        <section className="rounded-lg border border-slate-200 bg-white p-6 shadow-2xs">
-          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
-            <KeyRound className="h-4 w-4 text-blue-700" />
-            <h2 className="text-sm font-semibold text-slate-900">Change Password</h2>
+        <section className="rounded-lg border border-slate-200 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4 dark:border-slate-800">
+            <KeyRound className="h-4 w-4 text-blue-700 dark:text-blue-400" />
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Change Password</h2>
           </div>
 
           <form onSubmit={handlePasswordSubmit} className="mt-5 space-y-4">

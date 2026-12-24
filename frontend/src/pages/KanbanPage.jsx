@@ -16,6 +16,7 @@ import {
 import { getErrorMessage } from '../utils/formatters';
 
 const COLUMNS = ['To Do', 'In Progress', 'Done'];
+const STATUS_ORDER = { 'To Do': 0, 'In Progress': 1, Done: 2 };
 
 export default function KanbanPage() {
   const [projects, setProjects] = useState([]);
@@ -77,6 +78,12 @@ export default function KanbanPage() {
   }
 
   const handleStatusChange = async (taskId, nextStatus) => {
+    const currentTask = tasks.find((t) => t._id === taskId);
+    if (currentTask && (STATUS_ORDER[nextStatus] ?? 0) < (STATUS_ORDER[currentTask.status] ?? 0)) {
+      setError(`Tasks cannot move backward from "${currentTask.status}" to "${nextStatus}".`);
+      return;
+    }
+
     const previous = tasks;
     setTasks((prev) =>
       prev.map((t) => (t._id === taskId ? { ...t, status: nextStatus } : t))
@@ -99,9 +106,14 @@ export default function KanbanPage() {
     e.preventDefault();
     const taskId = e.dataTransfer.getData('text/plain');
     const dragged = tasks.find((t) => t._id === taskId);
-    if (dragged && dragged.status !== targetStatus) {
-      handleStatusChange(taskId, targetStatus);
+    if (!dragged || dragged.status === targetStatus) return;
+
+    if ((STATUS_ORDER[targetStatus] ?? 0) < (STATUS_ORDER[dragged.status] ?? 0)) {
+      setError(`Tasks cannot move backward from "${dragged.status}" to "${targetStatus}".`);
+      return;
     }
+
+    handleStatusChange(taskId, targetStatus);
   };
 
   const handleSaveTask = async (payload) => {
@@ -144,10 +156,10 @@ export default function KanbanPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 dark:border-slate-800 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">Kanban Board</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-xl font-semibold text-slate-900 dark:text-white">Kanban Board</h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Drag cards or use the status selector to move tasks across stages.
           </p>
         </div>
@@ -169,7 +181,7 @@ export default function KanbanPage() {
 
       <ErrorMessage message={error} onDismiss={() => setError('')} />
 
-      <div className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-3.5 shadow-2xs sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-2 lg:grid-cols-5">
         <div className="relative">
           <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
           <input
@@ -177,7 +189,7 @@ export default function KanbanPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search tasks..."
-            className="w-full rounded-md border border-slate-200 py-1.5 pr-3 pl-9 text-sm text-slate-900 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/20"
+            className="w-full rounded-md border border-slate-200 py-1.5 pr-3 pl-9 text-sm text-slate-900 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
           />
         </div>
 
@@ -185,7 +197,7 @@ export default function KanbanPage() {
           value={selectedProject}
           onChange={(e) => setSelectedProject(e.target.value)}
           aria-label="Filter by project"
-          className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/20"
+          className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
         >
           <option value="">All Projects</option>
           {projects.map((p) => (
@@ -199,7 +211,7 @@ export default function KanbanPage() {
           value={priorityFilter}
           onChange={(e) => setPriorityFilter(e.target.value)}
           aria-label="Filter by priority"
-          className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/20"
+          className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
         >
           <option value="">All Priorities</option>
           <option value="Low">Low</option>
@@ -211,7 +223,7 @@ export default function KanbanPage() {
           value={assigneeFilter}
           onChange={(e) => setAssigneeFilter(e.target.value)}
           aria-label="Filter by assignee"
-          className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/20"
+          className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
         >
           <option value="">All Assignees</option>
           {uniqueAssignees.map((m) => (
@@ -229,7 +241,7 @@ export default function KanbanPage() {
             setOrder(dir);
           }}
           aria-label="Sort tasks"
-          className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/20"
+          className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
         >
           <option value="createdAt:desc">Newest Created</option>
           <option value="createdAt:asc">Oldest Created</option>

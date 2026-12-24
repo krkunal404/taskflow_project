@@ -101,10 +101,10 @@ export default function ProjectsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 dark:border-slate-800 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">Projects</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-xl font-semibold text-slate-900 dark:text-white">Projects</h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Create projects, manage team members, and monitor completion progress.
           </p>
         </div>
@@ -126,7 +126,7 @@ export default function ProjectsPage() {
       <ErrorMessage message={error} onDismiss={() => setError('')} />
 
       {projects.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-slate-300 bg-white p-12 text-center">
+        <div className="rounded-lg border border-dashed border-slate-300 bg-white p-12 text-center dark:border-slate-700 dark:bg-slate-900">
           <p className="text-sm font-medium text-slate-700">No projects found</p>
           <p className="mt-1 text-xs text-slate-500">
             Create your first project to start organizing tasks.
