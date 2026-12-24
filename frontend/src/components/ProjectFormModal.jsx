@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { fetchUsers } from '../services/userService';
 import ErrorMessage from './ErrorMessage';
 
 export default function ProjectFormModal({
@@ -12,7 +13,8 @@ export default function ProjectFormModal({
 }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [memberIdsText, setMemberIdsText] = useState('');
+  const [selectedMembers, setSelectedMembers] = useState([]);
+  const [employees, setEmployees] = useState([]);
   const [localError, setLocalError] = useState('');
 
   useEffect(() => {
@@ -22,12 +24,22 @@ export default function ProjectFormModal({
       const existingIds = (initialProject?.members || [])
         .map((m) => (typeof m === 'string' ? m : m._id))
         .filter(Boolean);
-      setMemberIdsText(existingIds.join(', '));
+      setSelectedMembers(existingIds);
       setLocalError('');
+
+      fetchUsers()
+        .then((list) => setEmployees(list || []))
+        .catch(() => setEmployees([]));
     }
   }, [isOpen, initialProject]);
 
   if (!isOpen) return null;
+
+  const toggleMember = (userId) => {
+    setSelectedMembers((prev) =>
+      prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId]
+    );
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -36,16 +48,11 @@ export default function ProjectFormModal({
       return;
     }
 
-    const members = memberIdsText
-      .split(',')
-      .map((id) => id.trim())
-      .filter(Boolean);
-
     setLocalError('');
     onSubmit({
       name: name.trim(),
       description: description.trim(),
-      members,
+      members: selectedMembers,
     });
   };
 
@@ -56,18 +63,18 @@ export default function ProjectFormModal({
       aria-modal="true"
       aria-labelledby="project-modal-title"
     >
-      <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-          <h2 id="project-modal-title" className="text-lg font-semibold text-slate-900">
+      <div className="w-full max-w-lg rounded-lg border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
+          <h2 id="project-modal-title" className="text-base font-semibold text-slate-900 dark:text-white">
             {initialProject ? 'Edit Project' : 'Create New Project'}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
@@ -75,7 +82,7 @@ export default function ProjectFormModal({
           <ErrorMessage message={localError || error} />
 
           <div>
-            <label htmlFor="project-name" className="block text-sm font-medium text-slate-700">
+            <label htmlFor="project-name" className="block text-sm font-medium text-slate-700 dark:text-slate-300">
               Project Name
             </label>
             <input
@@ -85,14 +92,14 @@ export default function ProjectFormModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g., Website Redesign"
-              className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+              className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
           </div>
 
           <div>
             <label
               htmlFor="project-description"
-              className="block text-sm font-medium text-slate-700"
+              className="block text-sm font-medium text-slate-700 dark:text-slate-300"
             >
               Description
             </label>
@@ -102,22 +109,37 @@ export default function ProjectFormModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Briefly describe the project goals..."
-              className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+              className="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
           </div>
 
           <div>
-            <label htmlFor="project-members" className="block text-sm font-medium text-slate-700">
-              Member User IDs <span className="text-xs font-normal text-slate-400">(optional, comma-separated)</span>
-            </label>
-            <input
-              id="project-members"
-              type="text"
-              value={memberIdsText}
-              onChange={(e) => setMemberIdsText(e.target.value)}
-              placeholder="64f1c2..., 64f1c3..."
-              className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
-            />
+            <p className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+              Assign Employees <span className="text-xs font-normal text-slate-400">(select team members)</span>
+            </p>
+            <div className="mt-1.5 max-h-40 space-y-1.5 overflow-y-auto rounded-md border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-950">
+              {employees.length === 0 ? (
+                <p className="text-xs text-slate-500">No employees loaded.</p>
+              ) : (
+                employees.map((emp) => (
+                  <label
+                    key={emp._id}
+                    className="flex cursor-pointer items-center justify-between rounded px-2 py-1.5 text-sm hover:bg-white dark:hover:bg-slate-900"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <input
+                        type="checkbox"
+                        checked={selectedMembers.includes(emp._id)}
+                        onChange={() => toggleMember(emp._id)}
+                        className="h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-700"
+                      />
+                      <span className="font-medium text-slate-800 dark:text-slate-200">{emp.name}</span>
+                    </span>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">{emp.email}</span>
+                  </label>
+                ))
+              )}
+            </div>
           </div>
 
           <div className="flex justify-end gap-3 pt-2">
@@ -125,14 +147,14 @@ export default function ProjectFormModal({
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="rounded-md border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              className="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
             >
               {loading ? 'Saving...' : initialProject ? 'Save Changes' : 'Create Project'}
             </button>

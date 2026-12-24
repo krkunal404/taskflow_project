@@ -57,12 +57,12 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 dark:border-slate-800 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">
+          <h1 className="text-xl font-semibold text-slate-900 dark:text-white">
             Welcome back, {user?.name?.split(' ')[0] || 'there'}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Overview of active projects, task status, and upcoming deadlines.
           </p>
         </div>
@@ -88,19 +88,19 @@ export default function DashboardPage() {
         }}
       />
 
-      <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-2xs">
+      <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">Overall Completion</h2>
-            <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Overall Completion</h2>
+            <p className="mt-0.5 text-xs text-slate-500 tabular-nums dark:text-slate-400">
               {completedTasks} of {tasks.length} tasks completed across workspace
             </p>
           </div>
-          <span className="text-base font-semibold text-blue-700 tabular-nums">
+          <span className="text-base font-semibold text-blue-700 tabular-nums dark:text-blue-400">
             {completionRate}%
           </span>
         </div>
-        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
           <div
             className="h-full rounded-full bg-blue-700 transition-all duration-200"
             style={{ width: `${completionRate}%` }}
@@ -109,11 +109,11 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-2xs">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
             <div className="flex items-center gap-2">
-              <FolderKanban className="h-4 w-4 text-slate-600" />
-              <h2 className="text-sm font-semibold text-slate-900">Recent Projects</h2>
+              <FolderKanban className="h-4 w-4 text-slate-600 dark:text-slate-400" />
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Recent Projects</h2>
             </div>
             <Link
               to="/projects"
@@ -128,23 +128,23 @@ export default function DashboardPage() {
               No projects yet. Create your first project to get started.
             </p>
           ) : (
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
               {recentProjects.map((project) => (
                 <li key={project._id} className="flex items-center justify-between py-3">
                   <div>
                     <Link
                       to={`/projects/${project._id}`}
-                      className="text-sm font-medium text-slate-900 hover:text-blue-700"
+                      className="text-sm font-medium text-slate-900 hover:text-blue-700 dark:text-slate-100 dark:hover:text-blue-400"
                     >
                       {project.name}
                     </Link>
-                    <p className="text-xs text-slate-500 tabular-nums">
+                    <p className="text-xs text-slate-500 tabular-nums dark:text-slate-400">
                       {project.members?.length || 1} member(s)
                     </p>
                   </div>
                   <Link
                     to={`/projects/${project._id}`}
-                    className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                    className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                   >
                     Open
                   </Link>
@@ -154,11 +154,11 @@ export default function DashboardPage() {
           )}
         </section>
 
-        <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-2xs">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
             <div className="flex items-center gap-2">
-              <CalendarClock className="h-4 w-4 text-slate-600" />
-              <h2 className="text-sm font-semibold text-slate-900">Upcoming Deadlines</h2>
+              <CalendarClock className="h-4 w-4 text-slate-600 dark:text-slate-400" />
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Upcoming Deadlines</h2>
             </div>
             <Link
               to="/kanban"
@@ -171,12 +171,12 @@ export default function DashboardPage() {
           {upcomingDeadlines.length === 0 ? (
             <p className="mt-5 text-sm text-slate-500">No upcoming task deadlines.</p>
           ) : (
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
               {upcomingDeadlines.map((task) => (
                 <li key={task._id} className="flex items-center justify-between py-3">
                   <div>
-                    <p className="text-sm font-medium text-slate-900">{task.title}</p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{task.title}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       {task.project?.name || 'Project'} &middot; {task.priority} priority
                     </p>
                   </div>
