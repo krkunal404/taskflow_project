@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express from 'express';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import requireDb from './middleware/requireDb.js';
 import authRoutes from './routes/authRoutes.js';
 import healthRouter from './routes/health.js';
 import projectRoutes from './routes/projectRoutes.js';
@@ -22,10 +23,10 @@ app.get('/', (_req, res) => {
 });
 
 app.use('/api/health', healthRouter);
-app.use('/api/auth', authRoutes);
-app.use('/api/users', userRoutes);
-app.use('/api/projects', projectRoutes);
-app.use('/api/tasks', taskRoutes);
+app.use('/api/auth', requireDb, authRoutes);
+app.use('/api/users', requireDb, userRoutes);
+app.use('/api/projects', requireDb, projectRoutes);
+app.use('/api/tasks', requireDb, taskRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

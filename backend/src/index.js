@@ -6,7 +6,14 @@ const PORT = process.env.PORT || 5000;
 
 async function startServer() {
   try {
-    await connectDB();
+    if (process.env.MONGO_URI) {
+      await connectDB();
+    } else {
+      console.warn(
+        '[TaskFlow] MONGO_URI is not set. Starting API server without MongoDB (add MONGO_URI to backend/.env for database persistence).'
+      );
+    }
+
     app.listen(PORT, () => {
       console.log(`Server listening on http://localhost:${PORT}`);
     });
