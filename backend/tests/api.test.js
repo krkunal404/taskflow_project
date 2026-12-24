@@ -1,0 +1,200 @@
+import 'dotenv/config';
+import mongoose from 'mongoose';
+import request from 'supertest';
+import app from '../src/app.js';
+import { connectDB, disconnectDB } from '../src/config/db.js';
+import validateObjectId from '../src/middleware/validateObjectId.js';
+import { Project, Task, User } from '../src/models/index.js';
+import { signToken, verifyToken } from '../src/utils/jwt.js';
+
+const ORIGINAL_JWT_SECRET = process.env.JWT_SECRET;
+
+beforeAll(() => {
+  if (!process.env.JWT_SECRET) {
+    process.env.JWT_SECRET = 'test_jwt_secret_for_unit_tests_only';
+  }
+});
+
+afterAll(() => {
+  if (ORIGINAL_JWT_SECRET === undefined) {
+    delete process.env.JWT_SECRET;
+  } else {
+    process.env.JWT_SECRET = ORIGINAL_JWT_SECRET;
+  }
+});
+
+describe('Health & Fallback Routes', () => {
+  test('GET / returns API running status', async () => {
+    const res = await request(app).get('/');
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+  });
+
+  test('GET /api/health returns 200 ok', async () => {
+    const res = await request(app).get('/api/health');
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('ok');
+  });
+
+  test('GET /api/unknown returns 404 JSON error', async () => {
+    const res = await request(app).get('/api/unknown');
+    expect(res.status).toBe(404);
+    expect(res.body.success).toBe(false);
+  });
+});
+
+describe('JWT Utilities & Protected Route Guards', () => {
+  test('signs and verifies HS256 token with sub claim', () => {
+    const userId = new mongoose.Types.ObjectId().toString();
+    const token = signToken(userId);
+    const decoded = verifyToken(token);
+    expect(decoded.sub).toBe(userId);
+  });
+
+  test('rejects unauthenticated requests with 401', async () => {
+    const endpoints = [
+      ['get', '/api/auth/me'],
+      ['get', '/api/projects'],
+      ['get', '/api/tasks'],
+      ['get', '/api/users/profile'],
+    ];
+
+    for (const [method, url] of endpoints) {
+      const res = await request(app)[method](url);
+      expect(res.status).toBe(401);
+      expect(res.body.success).toBe(false);
+    }
+  });
+
+  test('rejects malformed Bearer tokens with 401', async () => {
+    const res = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', 'Bearer invalid.jwt.token');
+    expect(res.status).toBe(401);
+    expect(res.body.success).toBe(false);
+  });
+});
+
+describe('Request Validation & ObjectId Middleware', () => {
+  test('POST /api/auth/register rejects invalid payload with 400', async () => {
+    const res = await request(app).post('/api/auth/register').send({
+      name: 'A',
+      email: 'not-an-email',
+      password: '123',
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+    expect(Array.isArray(res.body.errors)).toBe(true);
+    expect(res.body.errors.length).toBeGreaterThanOrEqual(3);
+  });
+
+  test('POST /api/auth/login rejects missing credentials with 400', async () => {
+    const res = await request(app).post('/api/auth/login').send({
+      email: 'bad',
+      password: '',
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+  });
+
+  test('validateObjectId passes valid ObjectId and rejects invalid ObjectId with 400 AppError', () => {
+    const middleware = validateObjectId('id');
+    let nextArg;
+
+    middleware({ params: { id: 'not-a-valid-id' } }, {}, (err) => {
+      nextArg = err;
+    });
+    expect(nextArg).toBeDefined();
+    expect(nextArg.statusCode).toBe(400);
+
+    let validNextArg = 'unset';
+    middleware({ params: { id: new mongoose.Types.ObjectId().toString() } }, {}, (err) => {
+      validNextArg = err;
+    });
+    expect(validNextArg).toBeUndefined();
+  });
+});
+
+const hasLiveMongoUri =
+  Boolean(process.env.MONGO_URI) && !process.env.MONGO_URI.includes('<username>');
+
+const describeLive = hasLiveMongoUri ? describe : describe.skip;
+
+describeLive('Live Atlas End-to-End API Integration', () => {
+  let tokenA;
+  let tokenB;
+  let userAId;
+  let projectId;
+  let taskId;
+
+  beforeAll(async () => {
+    await connectDB(process.env.MONGO_URI);
+  });
+
+  afterAll(async () => {
+    if (projectId) await Task.deleteMany({ project: projectId });
+    if (projectId) await Project.deleteById?.(projectId).catch(() => Project.deleteOne({ _id: projectId }));
+    if (userAId) await User.deleteMany({ email: { $in: ['testa@taskflow.dev', 'testb@taskflow.dev'] } });
+    await disconnectDB();
+  });
+
+  test('registers user, prevents duplicate email, logs in, and creates project/task', async () => {
+    const regA = await request(app).post('/api/auth/register').send({
+      name: 'User A',
+      email: 'testa@taskflow.dev',
+      password: 'password123',
+    });
+    expect(regA.status).toBe(201);
+    expect(regA.body.data.user.password).toBeUndefined();
+    tokenA = regA.body.data.token;
+    userAId = regA.body.data.user._id;
+
+    const dup = await request(app).post('/api/auth/register').send({
+      name: 'User A Dup',
+      email: 'testa@taskflow.dev',
+      password: 'password123',
+    });
+    expect(dup.status).toBe(409);
+
+    const regB = await request(app).post('/api/auth/register').send({
+      name: 'User B',
+      email: 'testb@taskflow.dev',
+      password: 'password123',
+    });
+    expect(regB.status).toBe(201);
+    tokenB = regB.body.data.token;
+
+    const proj = await request(app)
+      .post('/api/projects')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ name: 'Integration Project', description: 'Testing' });
+    expect(proj.status).toBe(201);
+    projectId = proj.body.data.project._id;
+
+    const forbiddenProj = await request(app)
+      .get(`/api/projects/${projectId}`)
+      .set('Authorization', `Bearer ${tokenB}`);
+    expect(forbiddenProj.status).toBe(403);
+
+    const task = await request(app)
+      .post('/api/tasks')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ title: 'First Task', project: projectId, priority: 'High' });
+    expect(task.status).toBe(201);
+    taskId = task.body.data.task._id;
+
+    const statusUpdate = await request(app)
+      .patch(`/api/tasks/${taskId}/status`)
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ status: 'In Progress' });
+    expect(statusUpdate.status).toBe(200);
+    expect(statusUpdate.body.data.task.status).toBe('In Progress');
+
+    const delTask = await request(app)
+      .delete(`/api/tasks/${taskId}`)
+      .set('Authorization', `Bearer ${tokenA}`);
+    expect(delTask.status).toBe(200);
+  });
+});
