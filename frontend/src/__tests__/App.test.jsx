@@ -6,7 +6,6 @@ import DashboardCards from '../components/DashboardCards';
 import KanbanColumn from '../components/KanbanColumn';
 import ProtectedRoute from '../components/ProtectedRoute';
 import { AuthContext } from '../context/authContextObject';
-import ForgotPasswordPage from '../pages/ForgotPasswordPage';
 import LoginPage from '../pages/LoginPage';
 import RegisterPage from '../pages/RegisterPage';
 
@@ -75,22 +74,10 @@ describe('Authentication UI & Validation', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/passwords do not match/i);
   });
 
-  test('LoginPage renders Forgot Password link and Google Sign-In button', () => {
+  test('LoginPage renders Google Sign-In container without Forgot Password link', () => {
     renderWithAuth(<LoginPage />);
-    expect(screen.getByRole('link', { name: /forgot password/i })).toHaveAttribute(
-      'href',
-      '/forgot-password'
-    );
+    expect(screen.queryByRole('link', { name: /forgot password/i })).not.toBeInTheDocument();
     expect(screen.getByTestId('google-signin-container')).toBeInTheDocument();
-  });
-
-  test('ForgotPasswordPage validates email before submitting', async () => {
-    const user = userEvent.setup();
-    renderWithAuth(<ForgotPasswordPage />);
-
-    await user.type(screen.getByLabelText(/work email/i), 'bad-email');
-    await user.click(screen.getByRole('button', { name: /send reset link/i }));
-    expect(screen.getByRole('alert')).toHaveTextContent(/valid email/i);
   });
 });
 
