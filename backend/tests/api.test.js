@@ -263,5 +263,5 @@ describeLive('Live Atlas End-to-End API Integration', () => {
       password: 'newpassword123',
     });
     expect(loginNew.status).toBe(200);
-  });
+  }, 20000);
 });

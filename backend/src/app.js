@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
@@ -29,6 +32,19 @@ app.use('/api/auth', requireDb, authRoutes);
 app.use('/api/users', requireDb, userRoutes);
 app.use('/api/projects', requireDb, projectRoutes);
 app.use('/api/tasks', requireDb, taskRoutes);
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const frontendDistDir = path.resolve(__dirname, '../../frontend/dist');
+
+if (process.env.NODE_ENV === 'production' && fs.existsSync(path.join(frontendDistDir, 'index.html'))) {
+  app.use(express.static(frontendDistDir));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api')) {
+      return next();
+    }
+    return res.sendFile(path.join(frontendDistDir, 'index.html'));
+  });
+}
 
 app.use(notFoundHandler);
 app.use(errorHandler);
