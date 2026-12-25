@@ -4,6 +4,14 @@ TaskFlow is a full-stack MERN (MongoDB, Express.js, React.js, Node.js) project a
 
 ---
 
+## Live Deployment
+
+- **Frontend (Vercel):** https://taskflow-project-fawn.vercel.app
+- **Backend API (Render):** https://taskflow-project-o5cb.onrender.com
+- **API Health Check:** https://taskflow-project-o5cb.onrender.com/api/health
+
+---
+
 ## Problem Statement
 
 Small teams and project contributors often struggle with scattered task lists, unclear ownership, and missing visibility into project progress. TaskFlow solves this by providing a centralized SaaS-style workspace where authenticated users can organize projects, invite team members, assign tasks with priorities and due dates, and track progress across a Kanban board backed by persistent MongoDB storage.
