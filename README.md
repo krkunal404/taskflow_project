@@ -6,7 +6,7 @@ TaskFlow is a full-stack MERN (MongoDB, Express.js, React.js, Node.js) project a
 
 ## Live Deployment
 
-- **Frontend (Vercel):** https://taskflow-project-fawn.vercel.app
+- **Frontend (Vercel):** https://taskflow-project-oyfi.vercel.app
 - **Backend API (Render):** https://taskflow-project-o5cb.onrender.com
 - **API Health Check:** https://taskflow-project-o5cb.onrender.com/api/health
 
